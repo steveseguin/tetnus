@@ -1,0 +1,5 @@
+// Raw 1080p60 RGB bandwidth in bytes per second.
+int pixels = 1920 * 1080;
+int bytes = pixels * 3 * 60;
+Console.WriteLine(bytes);
+shot(pixels == 2073600);

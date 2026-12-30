@@ -1,0 +1,8 @@
+// A Dose moves once. Clone before sharing.
+Dose vial = 6 * 7;
+int first = clone(vial);
+int booster = vial;
+
+Console.WriteLine(first + booster);
+shot(first == 42);
+shot(booster == first);

@@ -1,0 +1,59 @@
+# Tetnus
+
+**Memory safe. Medically questionable.**
+
+What happens when something C# cuts you, exposes you to Rust, and gets into your Blood?
+
+A tiny experimental language with C#-style syntax, Rust-inspired moves and a test backend for [Blood](https://github.com/anomalyco/blood).
+
+Open **index.html** in a browser. Everything runs locally. Pick **lockjaw.tet**, wrap the first use of `vial` in `clone(...)`, and watch the error disappear.
+
+```csharp
+Dose vial = 6 * 7;
+int first = clone(vial);
+int booster = vial;
+
+Console.WriteLine(first + booster);
+shot(first == 42);
+shot(booster == first);
+```
+
+The program prints **84** and passes two shots.
+
+## CLI
+
+Use Node.js 18 or newer. No packages or install step.
+
+```sh
+node tetnus run examples/booster.tet
+node tetnus shot examples/booster.tet
+node tetnus check examples/lockjaw.tet   # intentionally fails
+node --test test.js
+```
+
+## How it works
+
+- An immutable `int` can be read repeatedly. Reading a `Dose` consumes it. Use `clone(name)` before the move if you need a copy.
+- Lockjaw catches a second move, even inside the same expression. It reports the line of the first move and points at the second.
+- Arithmetic uses checked signed 32-bit integers. Use decimal literals, parentheses, multiplication, addition and subtraction. Evaluation is left to right within each precedence level.
+- `Console.WriteLine(expression);` prints a number. `shot(actual == expected);` checks an assertion. All commands check all shots before producing output.
+- Statements end in semicolons. Comments start with `//`. No loops, functions, external inputs or heap objects in v0.1. The safety slogan is a joke. This is a small move checker, not a general borrow checker.
+
+## Generate code
+
+```sh
+node tetnus build examples/booster.tet rust > main.rs
+rustc main.rs && ./main
+
+dotnet new console -o Booster
+node tetnus build examples/booster.tet cs > Booster/Program.cs
+dotnet run --project Booster
+
+blood new booster_test
+node tetnus build examples/booster.tet blood > booster_test/main.blood
+(cd booster_test && blood test)
+```
+
+The JavaScript front end resolves names, checks moves and evaluates this straight-line program before emitting source. Rust and C# get executable programs. Blood gets a test that checks each print against the reference result and preserves explicit shots. The generated code uses plain integers because the front end already enforced moves.
+
+The included tests exercise the reference evaluator, diagnostics, generated source and playground logic. Native toolchains are separate. The Blood backend is experimental.

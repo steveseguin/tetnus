@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+const fs = require("node:fs");
+const {compile} = require("./compiler");
+const [cmd,file,target,...rest] = process.argv.slice(2);
+const usage = "Usage: tetnus run|shot|check FILE  or  tetnus build FILE rust|cs|blood";
+try {
+  if (cmd === "--help") console.log(usage);
+  else {
+    if (!file || rest.length || !["run","check","shot","build"].includes(cmd) ||
+        (cmd === "build") !== Boolean(target)) throw Error(usage);
+    const program = compile(fs.readFileSync(file,"utf8"));
+    if (cmd === "build") process.stdout.write(program.emit(target));
+    if (cmd === "run") for (const n of program.output) console.log(n);
+    if (cmd === "check") console.log("No signs of Lockjaw.");
+    if (cmd === "shot") {
+      if (!program.shots) throw Error("No shots found");
+      console.log(program.shots+" shot(s) passed");
+    }
+  }
+} catch (e) {
+  console.error(e.message);
+  process.exitCode = 1;
+}

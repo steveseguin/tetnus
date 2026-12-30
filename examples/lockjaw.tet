@@ -1,0 +1,4 @@
+// Intentionally broken. Try clone(vial) on line 3.
+Dose vial = 42;
+Console.WriteLine(vial);
+Console.WriteLine(vial);

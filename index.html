@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tetnus • Playground</title>
+<style>
+*{box-sizing:border-box}
+body{background:#131416;color:#f4f1e9;margin:0 auto;padding:5vw;max-width:1320px;font:16px system-ui}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{font:13px monospace;color:#b3b4ab}
+b{color:#fd7855}h1{font-size:clamp(65px,10vw,128px);letter-spacing:-.075em;margin:30px 0 0;line-height:1}
+p{color:#cccac4;margin:12px 0 34px;font-size:19px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+section{border:1px solid #393a3d;border-radius:12px;overflow:hidden;background:#1c1d20;min-width:0}
+nav{padding:12px 16px;border-bottom:1px solid #393a3d;font:13px monospace}
+select,button{font:inherit;background:#313236;color:inherit;border:0;border-radius:6px;padding:8px;cursor:pointer}
+button{background:#ff805c;color:#181817;font-weight:bold;padding:10px 20px}
+textarea,pre{width:100%;margin:0;padding:20px;background:transparent;color:#eeeae3;border:none;font:15px/1.75 monospace;white-space:pre;overflow:auto}
+textarea{height:340px;resize:vertical;display:block;tab-size:4}
+pre{color:#bcdfbb}#out{min-height:320px}#status{padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{margin:18px 0}option{color:white} @media(max-width:800px){main{grid-template-columns:1fr}textarea{height:270px}#out{min-height:180px}}
+</style>
+<header><span><b>✚</b> &nbsp; TETNUS / 0.1</span><span>LOCAL PLAYGROUND</span></header>
+<h1>Tetnus<b>.</b></h1>
+<p>Memory safe. Medically questionable.</p>
+<main>
+<section>
+<nav><label for="sample">Source</label><select id="sample"><option>booster.tet</option><option>lockjaw.tet</option><option>video.tet</option></select></nav>
+<textarea id="code" aria-label="Tetnus source" spellcheck="false" wrap="off"></textarea>
+</section>
+<section>
+<nav><label for="target">Generated code</label><select id="target"><option value="rust">Rust</option><option value="cs">C#</option><option value="blood">Blood tests</option></select></nav>
+<pre id="out"></pre>
+</section>
+</main>
+<footer><span>REFERENCE RUN &nbsp; / &nbsp; LIVE</span><button id="save">Save .tet ↓</button></footer>
+<section><pre id="status" aria-live="polite"></pre></section>
+<script src="compiler.js"></script>
+<script>
+const samples = {"booster.tet": "// A Dose moves once. Clone before sharing.\nDose vial = 6 * 7;\nint first = clone(vial);\nint booster = vial;\n\nConsole.WriteLine(first + booster);\nshot(first == 42);\nshot(booster == first);\n", "lockjaw.tet": "// Intentionally broken. Try clone(vial) on line 3.\nDose vial = 42;\nConsole.WriteLine(vial);\nConsole.WriteLine(vial);\n", "video.tet": "// Raw 1080p60 RGB bandwidth in bytes per second.\nint pixels = 1920 * 1080;\nint bytes = pixels * 3 * 60;\nConsole.WriteLine(bytes);\nshot(pixels == 2073600);\n"};
+const [sample,code,target,out,statusBox,save] = ["sample","code","target","out","status","save"].map(id=>document.getElementById(id));
+function update(){
+  try {
+    const program = Tetnus.compile(code.value);
+    out.textContent = program.emit(target.value);
+    statusBox.style.color = "";
+    statusBox.textContent = [...program.output, "✓ "+program.shots+" shot(s) passed"].join("\n");
+  } catch(error) {
+    out.textContent = "";
+    statusBox.style.color = "#ff8968";
+    statusBox.textContent = error.message;
+  }
+}
+sample.onchange = () => {code.value = samples[sample.value]; update()};
+code.oninput = target.onchange = update;
+save.onclick = () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([code.value],{type:"text/plain"}));
+  link.download = sample.value;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+sample.onchange();
+</script>
+</html>
