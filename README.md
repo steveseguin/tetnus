@@ -6,7 +6,7 @@ What happens when something C# cuts you, exposes you to Rust, and gets into your
 
 A tiny experimental language with C#-style syntax, Rust-inspired moves and a test backend for [Blood](https://github.com/anomalyco/blood).
 
-Open **index.html** in a browser. Everything runs locally. Pick **lockjaw.tet**, wrap the first use of `vial` in `clone(...)`, and watch the error disappear.
+**[Try it in your browser](https://steveseguin.github.io/tetnus/)**, or open **index.html** locally. Nothing leaves the page. Pick **lockjaw.tet** and watch what happens to the output.
 
 ```csharp
 Dose vial = 6 * 7;

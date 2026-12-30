@@ -26,29 +26,41 @@ for (const [code,error] of [
 ]) test("reject "+code,()=>assert.throws(()=>compile(code),error));
 for (const [target,line] of [["rust",'println!("{}", v0);'],["cs","System.Console.WriteLine(v0);"],["blood","assert v0 == 42"]])
   test(target,()=>assert.ok(compile("int class=42; Console.WriteLine(class);").emit(target).includes(line)));
-test("playground examples and live edits",()=>{
+test("playground examples, live edits and the cure",()=>{
   const vm = require("node:vm");
-  const html = fs.readFileSync("index.html","utf8");
   const nodes = {};
-  const context = vm.createContext({document:{
-    getElementById(id){return nodes[id] = {style:{},value:id==="sample"?"booster.tet":"rust"};}
-  }});
-  vm.runInContext(fs.readFileSync("compiler.js","utf8"),context);
-  vm.runInContext(html.split("<script>")[1].split("</script>")[0],context);
+  const context = vm.createContext({document:{getElementById(id){
+    const on = new Set();
+    return nodes[id] = {style:{},on,classList:{toggle:(c,yes)=>yes ? on.add(c) : on.delete(c)},focus(){},
+      value:id==="sample" ? "booster.tet" : "rust"};
+  }}});
+  for (const file of ["compiler.js","site/playground.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),context);
   for (const name of ["booster","lockjaw","video"]) {
     nodes.sample.value = name+".tet";
     nodes.sample.onchange();
     assert.equal(nodes.code.value,example(name));
-    if (name==="lockjaw") assert.match(nodes.status.textContent,/Lockjaw/);
-    else for (const target of ["cs","blood","rust"]) {
+    assert.equal(nodes.lab.on.has("locked"),name==="lockjaw");
+    if (name==="lockjaw") {
+      assert.match(nodes.status.textContent,/Lockjaw/);
+      nodes.cure.onclick();
+      assert.match(nodes.code.value,/WriteLine\(clone\(vial\)\);\nConsole/);
+      assert.match(nodes.status.textContent,/^42\n42/);
+      assert.ok(nodes.cure.hidden);
+    } else for (const target of ["cs","blood","rust"]) {
       nodes.target.value=target;
       nodes.target.onchange();
       assert.equal(nodes.out.textContent,compile(example(name)).emit(target));
     }
   }
-  nodes.code.value="Console.WriteLine(42);";
+  nodes.code.value="Dose x=1; int y=x+x;";
   nodes.code.oninput();
-  assert.match(nodes.status.textContent,/^42/);
+  nodes.cure.onclick();
+  assert.equal(nodes.code.value,"Dose x=1; int y=clone(x)+x;");
+});
+test("page only points at files that exist",()=>{
+  const html = fs.readFileSync("index.html","utf8"), css = fs.readFileSync("site/style.css","utf8");
+  for (const [,path] of html.matchAll(/(?:src|href)="(?!#|https:)([^"]+)"/g)) assert.ok(fs.existsSync(path),path);
+  for (const [,path] of css.matchAll(/url\((?!")([^)]+)\)/g)) assert.ok(fs.existsSync("site/"+path),path);
 });
 const {spawnSync} = require("node:child_process");
 const cli = (...args) => spawnSync(process.execPath,["tetnus",...args],{encoding:"utf8"});
