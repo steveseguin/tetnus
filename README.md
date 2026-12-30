@@ -1,12 +1,19 @@
 # Tetnus
 
-**Memory safe. Medically questionable.**
+[![Build status](https://github.com/steveseguin/tetnus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/steveseguin/tetnus/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-c0183a)](LICENSE)
+![Dependencies: 0](https://img.shields.io/badge/dependencies-0-a9481f)
+![Booster: up to date](https://img.shields.io/badge/booster-up_to_date-2f8f77)
+![Paradigm: shifted](https://img.shields.io/badge/paradigm-shifted-2b0714)
+[![Stars](https://img.shields.io/github/stars/steveseguin/tetnus?style=social)](https://github.com/steveseguin/tetnus/stargazers)
+
+**Memory safe. Medically questionable. A paradigm shift for the industry.**
 
 What happens when something C# cuts you, exposes you to Rust, and gets into your Blood?
 
 A tiny experimental language with C#-style syntax, Rust-inspired moves and a test backend for [Blood](https://github.com/anomalyco/blood).
 
-**[Try it in your browser](https://steveseguin.github.io/tetnus/)**, or open **index.html** locally. Nothing leaves the page. Pick **lockjaw.tet** and watch what happens to the output.
+**[Try it in your browser](https://steveseguin.github.io/tetnus/)**, or open **index.html** locally. Your code never leaves the page. Pick **lockjaw.tet** and watch what happens to the output.
 
 ```csharp
 Dose vial = 6 * 7;
@@ -62,6 +69,10 @@ node tetnus build examples/booster.tet blood > booster_test/main.blood
 The JavaScript front end resolves names, checks moves and evaluates this straight-line program before emitting source. Rust and C# get executable programs. Blood gets a test that checks each print against the reference result and preserves explicit shots. The generated code uses plain integers because the front end already enforced moves.
 
 The included tests exercise the CLI jokes, the reference evaluator, diagnostics, generated source and playground logic. Native toolchains are separate. The Blood backend is experimental.
+
+## Star history
+
+[![Star history](https://api.star-history.com/svg?repos=steveseguin/tetnus&type=Date)](https://star-history.com/#steveseguin/tetnus&Date)
 
 ## License
 

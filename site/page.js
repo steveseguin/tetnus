@@ -85,6 +85,41 @@
       cell.style.setProperty(k,v);
     $("stream").append(cell);
   }
+  // Stars, live from GitHub. Each one is a heartbeat; none is a flatline.
+  const api = "https://api.github.com/repos/steveseguin/tetnus";
+  async function ask(path,accept) {
+    const reply = await fetch(api+path,{headers:{Accept:accept}});
+    if (!reply.ok) throw Error(reply.status);
+    return reply.json();
+  }
+  function plot(born,stars,total) {
+    const now = Date.now(), span = Math.max(now-born,1), top = Math.max(total,5);
+    const x = t => (t-born)/span*1000, y = n => 200-n/top*150;
+    let d = "M0 200", last = 0;
+    stars.forEach(({t,n}) => {
+      const at = Math.min(Math.max(x(t),last),985);
+      last = at+8;
+      d += "L"+at+" "+y(n-1)+"l3 "+-34+"l3 58L"+(at+8)+" "+y(n);
+    });
+    $("trace").setAttribute("d",d+"L1000 "+y(total));
+  }
+  (async () => {
+    try {
+      const repo = await ask("","application/vnd.github+json"), total = repo.stargazers_count;
+      for (const spot of document.querySelectorAll("[data-count]")) spot.textContent = repo[spot.dataset.count].toLocaleString();
+      // Up to four pages of 100, spread across the whole history.
+      const pages = Math.min(400,Math.ceil(total/100));
+      const pick = [...new Set([1,Math.ceil(pages/3),Math.ceil(pages*2/3),pages])].filter(p => p>0);
+      const found = total ? await Promise.all(pick.map(p => ask("/stargazers?per_page=100&page="+p,"application/vnd.github.star+json"))) : [];
+      const all = found.flatMap((page,i) => page.map((s,j) => ({t:Date.parse(s.starred_at),n:(pick[i]-1)*100+j+1})));
+      const thin = Math.ceil(all.length/90);
+      plot(Date.parse(repo.created_at),all.filter((_,i) => i%thin===0),total);
+      $("pulse").textContent = total ? total.toLocaleString()+(total===1 ? " star. It's alive." : " stars and a steady pulse") : "Flatline. Be the first star.";
+    } catch {
+      $("pulse").textContent = "Couldn't reach GitHub. The star count is on the repo page.";
+    }
+  })();
+
   document.fonts?.ready.then(measure);
   measure();
 })();
