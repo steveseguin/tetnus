@@ -50,3 +50,19 @@ test("playground examples and live edits",()=>{
   nodes.code.oninput();
   assert.match(nodes.status.textContent,/^42/);
 });
+const {spawnSync} = require("node:child_process");
+const cli = (...args) => spawnSync(process.execPath,["tetnus",...args],{encoding:"utf8"});
+test("vaccine installs nothing",()=>{
+  assert.match(cli("vaccine").stdout,/^0 packages installed/);
+  assert.match(cli("vaccine","left-pad").stdout,/^left-pad: injection refused/);
+});
+test("syringe injects a single-use Dose",()=>{
+  assert.equal(cli("syringe","examples/syringe.tet","serum=21").stdout,"42\n");
+  assert.match(cli("run","examples/syringe.tet").stderr,/declared variable/);
+  assert.match(cli("syringe","examples/booster.tet","vial=1").stderr,/already declared/);
+  for (const bad of [[],["serum"],["serum=1;int x=2"],["serum=1","extra"]]) {
+    const r = cli("syringe","examples/syringe.tet",...bad);
+    assert.equal(r.status,1);
+    assert.match(r.stderr,/^Usage/);
+  }
+});

@@ -1,0 +1,2 @@
+// Needs an injection: tetnus syringe examples/syringe.tet serum=21
+Console.WriteLine(serum * 2);

@@ -28,8 +28,13 @@ Use Node.js 18 or newer. No packages or install step.
 node tetnus run examples/booster.tet
 node tetnus shot examples/booster.tet
 node tetnus check examples/lockjaw.tet   # intentionally fails
+node tetnus vaccine left-pad             # package manager
+node tetnus syringe examples/syringe.tet serum=21   # dependency injection
 node --test test.js
 ```
+
+- **Vaccine** is the package manager. There are no packages. It installs nothing and touches nothing, so it has a perfect safety record.
+- **Syringe** is the dependency injector. It declares one `Dose` ahead of your program, then runs it. One needle, one use: read it twice and you get Lockjaw.
 
 ## How it works
 
@@ -56,4 +61,8 @@ node tetnus build examples/booster.tet blood > booster_test/main.blood
 
 The JavaScript front end resolves names, checks moves and evaluates this straight-line program before emitting source. Rust and C# get executable programs. Blood gets a test that checks each print against the reference result and preserves explicit shots. The generated code uses plain integers because the front end already enforced moves.
 
-The included tests exercise the reference evaluator, diagnostics, generated source and playground logic. Native toolchains are separate. The Blood backend is experimental.
+The included tests exercise the CLI jokes, the reference evaluator, diagnostics, generated source and playground logic. Native toolchains are separate. The Blood backend is experimental.
+
+## License
+
+[MIT](LICENSE). Not a substitute for an actual tetanus shot.

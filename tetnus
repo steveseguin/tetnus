@@ -2,9 +2,23 @@
 const fs = require("node:fs");
 const {compile} = require("./compiler");
 const [cmd,file,target,...rest] = process.argv.slice(2);
-const usage = "Usage: tetnus run|shot|check FILE  or  tetnus build FILE rust|cs|blood";
+const usage = "Usage: tetnus run|shot|check FILE  or  tetnus build FILE rust|cs|blood\n" +
+  "       tetnus vaccine [PACKAGE]  or  tetnus syringe FILE name=42";
 try {
   if (cmd === "--help") console.log(usage);
+  else if (cmd === "vaccine") {
+    // Tetnus has no dependencies, so the package manager has nothing to do.
+    if (target) throw Error(usage);
+    console.log(file ? file+": injection refused. Tetnus is immune to dependencies." :
+      "0 packages installed. 0 vulnerabilities. You may feel a slight pinch.");
+  }
+  else if (cmd === "syringe") {
+    // Dependency injection: declare one Dose ahead of the program, then run it.
+    const [,name,value] = /^([A-Za-z_]\w*)=([0-9]+)$/.exec(target) || [];
+    if (!name || rest.length) throw Error(usage);
+    const program = compile("Dose "+name+" = "+value+"; "+fs.readFileSync(file,"utf8"));
+    for (const n of program.output) console.log(n);
+  }
   else {
     if (!file || rest.length || !["run","check","shot","build"].includes(cmd) ||
         (cmd === "build") !== Boolean(target)) throw Error(usage);
