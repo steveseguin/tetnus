@@ -81,7 +81,7 @@
         case "shot": return ["assert " + own(e.e, 2), 0];
         case "new":
           if (e.fields) return [nm(e.type.struct.out) + (e.fields.length ? " { " + e.fields.map(([n, x]) => nm(n) + ": " + own(x, 0, true)).join(", ") + " }" : " {}"), 0];
-          return [e.type.t === "dict" ? "std.BTreeMap.new<" + ty(e.type.k) + ", " + ty(e.type.v) + ">()" : e.items.length ? "Vec<" + ty(e.type.item) + ">[" + e.items.map(x => own(x)).join(", ") + "]" : "Vec.new<" + ty(e.type.item) + ">()", 9];
+          return [e.type.t === "dict" ? "std.BTreeMap.new<" + ty(e.type.k) + ", " + ty(e.type.v) + ">()" : e.items.length ? "[" + e.items.map(x => own(x)).join(", ") + "]" : "Vec.new<" + ty(e.type.item) + ">()", 9];
         case "call": return [nm(e.fn.out) + "(" + e.args.map(a => a.how === "ref" ? "mut " + path(a.e) : a.how === "in" ? (isPlace(a.e) ? path(a.e) : own(a.e)) : a.e.type === STRING ? read(a.e) : own(a.e, 0, true)).join(", ") + ")", 9];
         case "builtin": return builtin(e);
       }

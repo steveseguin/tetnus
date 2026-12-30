@@ -92,12 +92,13 @@ process.exitCode = wasi.start(instance);`);
   }
 };
 if (!Object.hasOwn(targets, target)) { console.error("Pick a target: " + Object.keys(targets).join(", ")); process.exit(2); }
-const how = targets[target]();
+const how = targets[target](), told = new Set();
 let bad = 0;
 cases.forEach((c, i) => {
   if (c.broken) {
     bad++;
-    if (bad <= 12) console.log("FAIL  " + c.name + " doesn't compile\n" + c.broken.slice(0, 1800));
+    if (bad <= 12) console.log("FAIL  " + c.name + " doesn't compile" + (told.has(c.broken) ? ", same errors" : "\n" + c.broken.slice(0, 6000)));
+    told.add(c.broken);
     return;
   }
   const [cmd, args] = how(i), r = sh(cmd, args, {input: c.input}), good = r.stdout === c.out && Boolean(r.status || r.signal) === c.trapped;
