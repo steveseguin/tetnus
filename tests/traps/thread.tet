@@ -1,0 +1,4 @@
+shared int n = 0;
+void Bad() { lock (n) { n /= n; } }
+Console.WriteLine("before");
+Parallel.Invoke(Bad, Bad);

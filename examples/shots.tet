@@ -1,0 +1,11 @@
+// tetnus shot examples/shots.tet
+// tetnus syringe examples/shots.tet Today=Tuesday limit=2
+inject int limit = 5;
+int Today() { return 7; }
+int Tuesday() { return 2; }
+bool Open(int visitors) { return Today() < 6 && visitors < limit; }
+
+[Shot] void ClosedOnSunday() { shot(!Open(0)); }
+[Shot] void LimitIsPositive() { shot(limit > 0); }
+
+void Main() { Console.WriteLine(Open(1) ? "Open" : "Closed"); }

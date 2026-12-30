@@ -1,0 +1,22 @@
+// in lends, ref lends for changes, and a plain argument gives it away.
+struct Patient {
+    string name;
+    List<int> doses;
+}
+
+int Total(in Patient p) {
+    int total = 0;
+    foreach (int dose in p.doses) { total += dose; }
+    return total;
+}
+
+void Treat(ref Patient p, int dose) { p.doses.Add(dose); }
+
+string Discharge(Patient p) { return $"{p.name} went home after {Total(in p)} mg"; }
+
+var ada = new Patient { name = "Ada", doses = new List<int>() };
+Treat(ref ada, 40);
+Treat(ref ada, 2);
+Console.WriteLine($"{ada.name} has had {Total(in ada)} mg");
+Console.WriteLine(Discharge(ada));
+// Try using ada again here. She's gone.

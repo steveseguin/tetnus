@@ -1,0 +1,18 @@
+// Counts words from standard input: tetnus run examples/words.tet < README.md
+var counts = new Dictionary<string, int>();
+int total = 0;
+foreach (string line in Console.In.ReadToEnd().Split("\n")) {
+    foreach (string raw in line.Trim().Split(" ")) {
+        string word = raw.Trim().ToLower();
+        if (word == "") { continue; }
+        if (!counts.ContainsKey(word)) { counts[word] = 0; }
+        counts[word] += 1;
+        total++;
+    }
+}
+int best = 0;
+string top = "nothing";
+foreach (string word in counts.Keys) {
+    if (counts[word] > best) { best = counts[word]; top = word; }
+}
+Console.WriteLine($"{total} words, {counts.Count} different. Most common: {top} ({best})");

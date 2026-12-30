@@ -1,0 +1,46 @@
+// Strings count whole characters, whatever the target.
+struct Tag { string text; }
+string Join(in List<string> parts, string by) {
+    string made = "";
+    for (int i = 0; i < parts.Count; i++) {
+        if (i > 0) { made += by; }
+        made += parts[i];
+    }
+    return made;
+}
+string Shout(string s) { s = s.ToUpper(); s += "!"; return s; }
+string s = "naïve café 💉 blood";
+Console.WriteLine(s.Length);
+Console.WriteLine(s.Substring(6, 6) + "|" + s.Substring(0, 0) + "|" + s.Substring(11, 1));
+Console.WriteLine(s.Contains("café") && s.StartsWith("na") && s.EndsWith("blood"));
+Console.WriteLine(Shout(s));
+Console.WriteLine(s.Replace("o", "0").ToLower());
+var parts = "c,a,,b,é,Z,💉".Split(",");
+Console.WriteLine(parts.Count);
+parts.Sort();
+Console.WriteLine(Join(in parts, "-"));
+parts.Reverse();
+Console.WriteLine(Join(in parts, "+"));
+Console.WriteLine(parts.Contains("Z"));
+Console.WriteLine($"{{braces}} {"nested"} \"quoted\" tab\there \\ {1 + 1}{2}");
+Console.WriteLine("  trimmed \t\n".Trim() + ".");
+string x = "ab";
+x += x;
+x += 5;
+x += 1.0;
+x += true;
+x = x + x.Length;
+Console.WriteLine(x);
+var t = new Tag { text = "tag" };
+t.text += t.text;
+string held = t.text;
+t.text = "gone";
+Console.WriteLine(held + t.text);
+Console.WriteLine(held == "tagtag" && held != t.text);
+foreach (string p in parts) { if (p == "") { continue; } Console.Write(p + " "); }
+Console.WriteLine();
+foreach (string p in "x y z".Split(" ")) { Console.Write(p); }
+Console.WriteLine("");
+Console.WriteLine((true ? "yes" : "no") + (3 > 4 ? held : "other"));
+Console.WriteLine(42.ToString() + (1.5).ToString() + false.ToString());
+Console.WriteLine("\u0041\u00e9");

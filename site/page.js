@@ -64,8 +64,8 @@
     $("bung").setAttribute("x",x-26);
     $("fill").setAttribute("x",x);
     $("fill").setAttribute("width",Math.max(0,barrel.right-x));
-    const {output} = Tetnus.compile("Dose serum = "+n+"; Console.WriteLine(serum * 2);");
-    $("injected").textContent = "$ node tetnus syringe examples/syringe.tet serum="+n+"\n"+output.join("\n");
+    const {output} = Tetnus.evaluate("inject int serum; Console.WriteLine(serum * 2);",{set:{serum:serum.value}});
+    $("injected").textContent = "$ tetnus syringe examples/syringe.tet serum="+n+"\n"+output;
   }
   serum.oninput = inject;
   inject();
@@ -73,11 +73,38 @@
   const pkg = $("pkg");
   pkg.oninput = () => {
     const name = pkg.value.trim();
-    $("refused").textContent = "$ node tetnus vaccine"+(name ? " "+name : "")+"\n"+(name ?
-      name+": injection refused. Tetnus is immune to dependencies." :
+    $("refused").textContent = "$ tetnus vaccine"+(name ? " "+name : "")+"\n"+(name ?
+      name+": injection refused. Vaccine only installs from a source you name." :
       "0 packages installed. 0 vulnerabilities. You may feel a slight pinch.");
   };
   pkg.oninput();
+
+  // The C# scanner, the same one the command line uses.
+  const cs = $("cs");
+  cs.value = `class Bank {
+    readonly object _checking = new(), _savings = new();
+
+    void Save(int amount) {
+        lock (_checking) {
+            lock (_savings) { /* move the money */ }
+        }
+    }
+
+    void Report() {
+        lock (_savings) { Audit(); }
+    }
+
+    void Audit() {
+        lock (_checking) { /* read the balance */ }
+    }
+}
+`;
+  cs.oninput = () => {
+    const {reports,locks} = Tetnus.lockjaw([{name:"line",text:cs.value}]);
+    $("diagnosis").textContent = reports.length ? reports.map(r => r.message.replace(/line:(\d+) /g,"line $1 ")).join("\n\n") :
+      locks ? "No signs of Lockjaw. Read "+locks+" lock(s)." : "No lock statements here yet.";
+  };
+  cs.oninput();
 
   for (let i=0;i<16;i++) {
     const cell = document.createElement("i"), t = 26+rnd()*30;

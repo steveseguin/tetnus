@@ -1,0 +1,3 @@
+int Zero() { return 0; }
+Console.WriteLine("before");
+Console.WriteLine(1 / Zero());

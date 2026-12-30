@@ -1,0 +1,19 @@
+// Intentionally broken. Two locks, taken in both orders.
+shared int checking = 1000;
+shared int savings = 0;
+
+void Save() {
+    lock (checking) {
+        lock (savings) { checking -= 1; savings += 1; }
+    }
+}
+
+void Report() {
+    lock (savings) { Audit(); }
+}
+
+void Audit() {
+    lock (checking) { Console.WriteLine(checking); }
+}
+
+Parallel.Invoke(Save, Report);

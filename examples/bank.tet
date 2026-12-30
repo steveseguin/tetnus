@@ -1,0 +1,22 @@
+// Shared values can only be touched inside lock, so there are no data races.
+shared int checking = 1000;
+shared int savings = 0;
+
+void Save(int amount) {
+    lock (checking) {
+        lock (savings) {
+            checking -= amount;
+            savings += amount;
+        }
+    }
+}
+
+void Payday(int day) { Save(1); }
+
+Parallel.For(0, 500, Payday);
+lock (checking) {
+    lock (savings) {
+        Console.WriteLine($"{checking} + {savings} = {checking + savings}");
+        shot(checking + savings == 1000);
+    }
+}

@@ -1,0 +1,68 @@
+// Structs, lists, borrows, moves and clones.
+struct Patient { string name; int doses; List<int> log; }
+struct Ward { string title; List<Patient> beds; Patient lead; }
+Patient Admit(string name) { return new Patient { name = name, doses = 0, log = new List<int>() }; }
+void Treat(ref Patient p, int n) {
+    p.doses += n;
+    p.log.Add(n);
+    if (n > 5) { p.name += "!"; }
+}
+void Replace(ref Patient p) { p = Admit("Nobody"); }
+void Bump(ref int n) { n += 1; }
+void BumpTwice(ref int n) { Bump(ref n); Bump(ref n); }
+int Total(in List<Patient> beds) {
+    int total = 0;
+    foreach (Patient p in beds) { foreach (int dose in p.log) { total += dose; } }
+    return total;
+}
+string Describe(in Patient p) { return $"{p.name}:{p.doses}:{p.log.Count}"; }
+string Outer(in Patient p) { return Describe(in p) + "/" + Describe(in p); }
+int Consume(Patient p) { Treat(ref p, 100); return p.doses; }
+var beds = new List<Patient>();
+for (int i = 0; i < 4; i++) {
+    var p = Admit($"P{i}");
+    Treat(ref p, i * 3);
+    beds.Add(p);
+}
+Treat(ref beds[2], 1);
+Bump(ref beds[2].doses);
+BumpTwice(ref beds[0].doses);
+Replace(ref beds[1]);
+Console.WriteLine(Total(in beds));
+foreach (Patient p in beds) { Console.WriteLine(Outer(in p)); }
+var copy = clone(beds[3]);
+Treat(ref copy, 50);
+Console.WriteLine($"{Describe(in copy)} {Describe(in beds[3])}");
+Console.WriteLine(Consume(clone(copy)) + copy.doses);
+Console.WriteLine(Consume(copy));
+copy = Admit("Back again");
+Console.WriteLine(copy.name);
+var ward = new Ward { title = "A", beds = beds, lead = copy };
+ward.beds[0].log.Add(9);
+ward.beds[0].log[0] = ward.beds[0].log[1] + 1;
+ward.lead.name = ward.beds[3].name + ward.title;
+var second = clone(ward);
+second.beds.RemoveAt(0);
+second.beds[0].name = "changed";
+Console.WriteLine($"{ward.beds.Count} {second.beds.Count} {ward.beds[1].name} {second.beds[0].name} {ward.lead.name}");
+ward.beds[0].log.RemoveAt(ward.beds[0].log.Count - 1);
+ward.beds[0].log[ward.beds[0].log.Count - 1] = 77;
+Console.WriteLine(ward.beds[0].log[0]);
+Dose vial = 6 * 7;
+int first = clone(vial);
+int booster = vial;
+shot(first == 42);
+shot(booster == first);
+Console.WriteLine(first + booster);
+int Use(Dose d) { return d + 1; }
+Dose again = 1;
+Console.WriteLine(Use(again) + Use(5));
+var grid = new List<List<int>>();
+for (int y = 0; y < 3; y++) {
+    var row = new List<int>();
+    for (int x = 0; x < 3; x++) { row.Add(x * y); }
+    grid.Add(row);
+}
+grid[1][grid[1].Count - 1] += grid[2][2];
+grid[2].Add(grid[1][2]);
+Console.WriteLine($"{grid[1][2]} {grid[2].Count} {grid[2][3]}");

@@ -1,0 +1,32 @@
+// Shared state, locks and parallel work. Every total is the same however the threads land.
+struct Account { int balance; List<int> history; }
+shared Account checking = new Account { balance = 1000, history = new List<int>() };
+shared int savings = 0;
+shared long sum = 0;
+shared List<int> found = new List<int>();
+shared Dictionary<string, int> tally = new Dictionary<string, int>();
+void Move(int amount) {
+    lock (checking) {
+        checking.balance -= amount;
+        checking.history.Add(amount);
+        lock (savings) { savings += amount; }
+    }
+}
+void MoveTen() { for (int i = 0; i < 10; i++) { Move(5); } }
+void Interest() { lock (savings) { savings += 1; } }
+void Add(int i) {
+    lock (sum) { sum += i; }
+    if (i % 100 == 0) { lock (found) { found.Add(i); found[found.Count - 1] = i; } }
+    lock (tally) { string k = i % 2 == 0 ? "even" : "odd"; if (!tally.ContainsKey(k)) { tally[k] = 0; } tally[k] += 1; }
+}
+void Double(ref int n) { n *= 2; }
+int Read(in Account a) { return a.balance + a.history.Count; }
+Parallel.Invoke(MoveTen, MoveTen, Interest);
+Parallel.For(0, 1000, Add);
+Parallel.For(5, 5, Add);
+lock (checking) { Console.WriteLine($"{checking.balance} {checking.history.Count} {Read(in checking)}"); }
+lock (savings) { Double(ref savings); Console.WriteLine(savings); }
+lock (sum) { Console.WriteLine(sum); }
+lock (found) { found.Sort(); Console.WriteLine($"{found.Count} {found[9]}"); var mine = clone(found); mine.Clear(); found = mine; }
+lock (found) { Console.WriteLine(found.Count); }
+lock (tally) { foreach (string k in tally.Keys) { Console.WriteLine($"{k} {tally[k]}"); } }

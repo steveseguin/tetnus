@@ -5,12 +5,45 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: vitals-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: node --test test.js
+  # Every program and a few hundred random ones, compared with the reference interpreter.
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: node tests/conformance.js rust --fuzz 300
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-wasip1
+      - run: node tests/conformance.js wasm --fuzz 40
+  csharp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: node tests/conformance.js cs --fuzz 300
+  blood:
+    runs-on: ubuntu-latest
+    env:
+      BLOOD_VERSION: 0.0.28
+    steps:
+      - uses: actions/checkout@v5
+      - run: command -v clang || (sudo apt-get update -q && sudo apt-get install -qy clang lld)
+      # The installer checks the download's SHA-256.
+      - run: curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/f509c8fc0f794724b46b2c45374d7df9cd212fc5/tools/install/install.sh | sh
+      - run: echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: blood --version && node tests/conformance.js blood --fuzz 60
+      - run: node tetnus build examples/ward.tet native --with blood -o ward && ./ward

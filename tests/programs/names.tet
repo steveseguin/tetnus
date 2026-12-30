@@ -1,0 +1,15 @@
+// Names that are ordinary here but reserved somewhere else.
+struct impl { int type; string fn; }
+struct Option { int Some; }
+const int match = 3;
+int loop(int mut, in impl self) { return mut + self.type; }
+int decimal(int yield) { return yield * 2; }
+void trait(ref int move) { move += 1; }
+int object = 1;
+trait(ref object);
+var crate = new impl { type = 4, fn = "where" };
+var async = new Option { Some = 1 };
+foreach (int dyn in new List<int> { 1, 2 }) { object += dyn; }
+Console.WriteLine($"{loop(match, in crate)} {decimal(object)} {crate.fn} {async.Some}");
+for (int unsafe = 0; unsafe < 2; unsafe++) { Console.Write(unsafe); }
+Console.WriteLine();
