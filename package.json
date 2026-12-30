@@ -1,0 +1,14 @@
+{
+  "name": "tetnus",
+  "version": "0.2.0",
+  "description": "C# syntax, Rust ownership, Blood backend. Memory safe. Medically questionable.",
+  "license": "MIT",
+  "homepage": "https://steveseguin.github.io/tetnus/",
+  "repository": "github:steveseguin/tetnus",
+  "bin": {"tetnus": "tetnus"},
+  "main": "compiler.js",
+  "files": ["tetnus", "compiler.js", "src", "examples"],
+  "engines": {"node": ">=18"},
+  "scripts": {"test": "node --test test.js"},
+  "private": true
+}

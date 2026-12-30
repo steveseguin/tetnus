@@ -10,6 +10,7 @@ const usage = `Usage:
   tetnus shot FILE                        run its [Shot] tests
   tetnus build FILE rust|cs|blood         print the generated source
   tetnus build FILE native|wasm [-o OUT]  compile it with rustc
+  tetnus build FILE native --with blood   compile it with Blood instead
   tetnus syringe FILE name=value ...      inject values or functions, then run
   tetnus vaccine                          list packages and check them for tampering
   tetnus vaccine add NAME SOURCE          SOURCE is a path, https URL or github:owner/repo/file.tet@ref
@@ -107,13 +108,13 @@ function run(program, options) {
 }
 function shots(program) {
   if (!program.shots.length) {
-    const {shots: n} = run(program, {});
+    const {shots: n} = T.run(program, {input: () => ""});
     return n ? console.log(n + " shot(s) passed") : oops("No shots found");
   }
   let failed = 0;
   for (const only of program.shots) {
     try {
-      run(program, {only});
+      T.run(program, {only, input: () => ""});
       console.log("ok    " + only.name);
     } catch (e) {
       if (!e.trap) throw e;
@@ -125,7 +126,10 @@ function shots(program) {
   console.log(program.shots.length + " shot(s) passed");
 }
 function build(file, target, rest) {
-  const o = rest.indexOf("-o"), out = o >= 0 ? rest.splice(o, 2)[1] || oops(usage) : null, program = open(file, rest);
+  const take = flag => { const i = rest.indexOf(flag); return i < 0 ? null : rest.splice(i, 2)[1] || oops(usage); };
+  const out = take("-o"), using = take("--with") || "rust";
+  if (!["rust", "blood"].includes(using) || (using === "blood" && target !== "native")) oops(usage);
+  const program = open(file, rest);
   if (target !== "native" && target !== "wasm") {
     const text = T.emit(program, target);
     return out ? fs.writeFileSync(out, text) : process.stdout.write(text);
@@ -133,6 +137,14 @@ function build(file, target, rest) {
   const wasm = target === "wasm", made = path.resolve(out || path.basename(file, ".tet") + (wasm ? ".wasm" : process.platform === "win32" ? ".exe" : ""));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tetnus-"));
   try {
+    if (using === "blood") {
+      fs.writeFileSync(path.join(dir, "package.blood"), 'Package { name: "tetnus_app" }\n');
+      fs.writeFileSync(path.join(dir, "main.blood"), T.emit(program, "blood"));
+      const r = spawnSync("blood", ["build", "tetnus_app.main", "-o", made], {cwd: dir, encoding: "utf8"});
+      if (r.error) oops("This needs Blood. Install it from https://github.com/anomalyco/blood");
+      if (r.status) oops("Blood refused this. That's a bug in Tetnus, please report it:\n" + r.stdout + r.stderr);
+      return console.log("Built " + path.relative(".", made) + " with Blood");
+    }
     const source = path.join(dir, "main.rs");
     fs.writeFileSync(source, T.emit(program, "rust"));
     const r = spawnSync("rustc", ["--edition", "2024", "-C", "opt-level=3", "-C", "overflow-checks=on", ...(wasm ? ["--target", "wasm32-wasip1"] : []), "-o", made, source], {encoding: "utf8"});

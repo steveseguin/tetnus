@@ -64,10 +64,11 @@
       TOKEN.lastIndex = pos;
       const m = TOKEN.exec(text);
       if (!m || pos + m[0].length > to)
-        fail(text.startsWith("/*", pos) ? "This comment never ends" : "Unexpected character '" + String.fromCodePoint(text.codePointAt(pos)) + "'", at(pos));
+        fail("Unexpected character '" + String.fromCodePoint(text.codePointAt(pos)) + "'", at(pos));
       const v = m[0], start = pos;
       pos += v.length;
       if (/^\s|^\/[\/*]/.test(v)) continue;
+      if (text.startsWith("/*", start)) fail("This comment never ends", at(start));
       if (v === '"' || v === '$"') tokens.push({k: "str", v, parts: string(start, v[0] === "$"), at: at(start)});
       else tokens.push({k: /^[A-Za-z_]/.test(v) ? "id" : /^\d/.test(v) ? "num" : "op", v, at: at(start)});
     }

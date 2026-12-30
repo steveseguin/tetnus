@@ -154,6 +154,10 @@
         if (kind !== "enum" && kind !== "interface") members(classes.get(v(n)), k + 1, e - 1);
         return e;
       }
+      // Top-level statements come before any type in a file.
+      let first = 0;
+      while (first < t.length && !(["class", "struct", "record", "interface", "enum", "namespace"].includes(v(first)) && isName(v(first + 1)))) first++;
+      if (t.slice(0, first).some(x => x.v === "lock")) body({name: "Program", methods: new Map(), typed: new Map()}, "top level", [], 0, first);
       for (let i = 0; i < t.length;) i = ["class", "struct", "record", "interface", "enum"].includes(v(i)) && isName(v(i + 1)) ? type(i) : i + 1;
     }
 

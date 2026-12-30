@@ -496,7 +496,19 @@
           if (e.k === "builtin") { visit(e.obj, "peek"); return e.args.forEach(a => visit(a, "own")); }
           if (e.k === "text") return e.parts.forEach((p, i) => i % 2 && visit(p, "peek"));
           if (e.k === "new") return (e.fields ? e.fields.map(f => f[1]) : e.items).forEach(x => visit(x, "own"));
-          for (const x of [e.c, e.a, e.b, e.l, e.r, e.e]) if (x?.k) visit(x, "own");
+          if (e.k === "cond") {
+            // Only one side of ?: runs, so count the busier one.
+            visit(e.c, "own");
+            const before = new Map(seen);
+            visit(e.a, "own");
+            const first = new Map(seen);
+            seen.clear();
+            for (const [b, n] of before) seen.set(b, n);
+            visit(e.b, "own");
+            for (const [b, n] of first) seen.set(b, Math.max(n, seen.get(b) || 0));
+            return;
+          }
+          for (const x of [e.l, e.r, e.e]) if (x?.k) visit(x, "own");
         }
         parts.forEach(p => visit(p, "own"));
         for (const [b, at] of strong) if (seen.get(b) > 1)
