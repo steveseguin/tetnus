@@ -1,0 +1,61 @@
+// Loops, labels, early exits and dictionaries.
+bool IsPrime(int n) {
+    if (n < 2) return false;
+    for (int i = 2; i * i <= n; i++) if (n % i == 0) return false;
+    return true;
+}
+int FirstOver(int limit) {
+    int n = 1;
+    while (true) { n *= 3; if (n > limit) { return n; } }
+}
+int count = 0;
+for (int i = 0; i < 100; i++) { if (!IsPrime(i)) { continue; } count++; }
+Console.WriteLine(count);
+Console.WriteLine(FirstOver(1000));
+for (int i = 0; i < 20; i += 3) {
+    if (i == 6) { continue; }
+    if (i > 13) { break; }
+    for (int j = 10; j > 0; j--) {
+        if (j % 2 == 0) { continue; }
+        if (j < 5) { break; }
+        Console.Write($"{i}:{j} ");
+    }
+}
+Console.WriteLine();
+int n = 0;
+do_nothing();
+void do_nothing() { }
+while (n < 10) { n++; if (n == 3) { continue; } if (n == 8) { break; } Console.Write(n); }
+Console.WriteLine();
+for (;;) { n--; if (n < 0) { break; } }
+Console.WriteLine(n);
+var seen = new Dictionary<string, int>();
+foreach (string word in "the nail the rust the blood nail".Split(" ")) {
+    if (!seen.ContainsKey(word)) { seen[word] = 0; }
+    seen[word] += 1;
+}
+foreach (string word in seen.Keys) { Console.Write($"{word}={seen[word]} "); }
+Console.WriteLine(seen.Count);
+seen.Remove("nail"); seen.Remove("missing");
+seen["rust"] = seen["the"] + seen.Count;
+Console.WriteLine($"{seen["rust"]} {seen.ContainsKey("nail")}");
+var groups = new Dictionary<int, List<string>>();
+foreach (string word in "a bb cc d eee".Split(" ")) {
+    if (!groups.ContainsKey(word.Length)) { groups[word.Length] = new List<string>(); }
+    groups[word.Length].Add(word);
+}
+foreach (int k in groups.Keys) { Console.Write($"{k}:{groups[k].Count}:{groups[k][0]} "); }
+var copied = clone(groups);
+copied[1].Clear();
+groups[2][0] += "!";
+Console.WriteLine($"{groups[1].Count} {copied[1].Count} {groups[2][0]} {copied[2][0]}");
+if (n == 0) { Console.WriteLine("zero"); } else if (n == -1) { Console.WriteLine("minus one"); } else { Console.WriteLine("?"); }
+var bubble = new List<int> { 5, 2, 9, 1, 7 };
+for (int i = 0; i < bubble.Count; i++) {
+    for (int j = 0; j < bubble.Count - 1 - i; j++) {
+        if (bubble[j] > bubble[j + 1]) { int swap = bubble[j]; bubble[j] = bubble[j + 1]; bubble[j + 1] = swap; }
+    }
+}
+foreach (int b in bubble) { Console.Write($"{b} "); }
+bubble.Reverse(); bubble.Sort();
+Console.WriteLine(bubble[bubble.Count - 1]);

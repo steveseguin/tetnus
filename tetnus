@@ -1,37 +1,180 @@
 #!/usr/bin/env node
-const fs = require("node:fs");
-const {compile} = require("./compiler");
-const [cmd,file,target,...rest] = process.argv.slice(2);
-const usage = "Usage: tetnus run|shot|check FILE  or  tetnus build FILE rust|cs|blood\n" +
-  "       tetnus vaccine [PACKAGE]  or  tetnus syringe FILE name=42";
-try {
-  if (cmd === "--help") console.log(usage);
-  else if (cmd === "vaccine") {
-    // Tetnus has no dependencies, so the package manager has nothing to do.
-    if (target) throw Error(usage);
-    console.log(file ? file+": injection refused. Tetnus is immune to dependencies." :
-      "0 packages installed. 0 vulnerabilities. You may feel a slight pinch.");
+"use strict";
+const fs = require("node:fs"), path = require("node:path"), os = require("node:os");
+const {createHash} = require("node:crypto"), {spawnSync} = require("node:child_process");
+const T = require("./compiler");
+
+const usage = `Usage:
+  tetnus run FILE [name=value ...]        run a program
+  tetnus check FILE                       look for Lockjaw without running
+  tetnus shot FILE                        run its [Shot] tests
+  tetnus build FILE rust|cs|blood         print the generated source
+  tetnus build FILE native|wasm [-o OUT]  compile it with rustc
+  tetnus syringe FILE name=value ...      inject values or functions, then run
+  tetnus vaccine                          list packages and check them for tampering
+  tetnus vaccine add NAME SOURCE          SOURCE is a path, https URL or github:owner/repo/file.tet@ref
+  tetnus vaccine remove NAME
+  tetnus lockjaw PATH ...                 scan C# files for deadlocks`;
+class Problem extends Error {}
+const oops = message => { throw new Problem(message); };
+const sha = text => createHash("sha256").update(text).digest("hex");
+const PACKAGE = /^[A-Za-z][A-Za-z0-9_]*$/;
+
+// ---- Vaccine: one folder of .tet files and a record of where each came from and what it hashed to ----
+function shelf(from) {
+  for (let dir = path.resolve(from); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, "vaccines", "vaccines.json"))) return path.join(dir, "vaccines");
+    if (dir === path.dirname(dir)) return null;
   }
-  else if (cmd === "syringe") {
-    // Dependency injection: declare one Dose ahead of the program, then run it.
-    const [,name,value] = /^([A-Za-z_]\w*)=([0-9]+)$/.exec(target) || [];
-    if (!name || rest.length) throw Error(usage);
-    const program = compile("Dose "+name+" = "+value+"; "+fs.readFileSync(file,"utf8"));
-    for (const n of program.output) console.log(n);
+}
+const records = dir => dir ? JSON.parse(fs.readFileSync(path.join(dir, "vaccines.json"), "utf8")) : {};
+function dose(dir, name) {
+  const known = records(dir);
+  if (!Object.hasOwn(known, name)) return null;
+  const file = path.join(dir, name + ".tet");
+  if (!fs.existsSync(file)) oops("Vaccine: " + name + " is on record but its file is missing. Add it again.");
+  const text = fs.readFileSync(file, "utf8");
+  if (sha(text) !== known[name].sha256) oops("Vaccine: " + name + " is contaminated. Its contents don't match the recorded hash.");
+  return text;
+}
+async function vaccine([action, name, source, ...rest]) {
+  const dir = shelf("."), known = records(dir);
+  if (!action) {
+    const names = Object.keys(known).sort();
+    if (!names.length) return console.log("0 packages installed. 0 vulnerabilities. You may feel a slight pinch.");
+    for (const n of names) { dose(dir, n); console.log(n + "  " + known[n].sha256.slice(0, 12) + "  " + known[n].source); }
+    return console.log(names.length + " package(s), none contaminated.");
   }
-  else {
-    if (!file || rest.length || !["run","check","shot","build"].includes(cmd) ||
-        (cmd === "build") !== Boolean(target)) throw Error(usage);
-    const program = compile(fs.readFileSync(file,"utf8"));
-    if (cmd === "build") process.stdout.write(program.emit(target));
-    if (cmd === "run") for (const n of program.output) console.log(n);
-    if (cmd === "check") console.log("No signs of Lockjaw.");
-    if (cmd === "shot") {
-      if (!program.shots) throw Error("No shots found");
-      console.log(program.shots+" shot(s) passed");
+  if (action === "add") {
+    if (!source || rest.length) oops(usage);
+    if (!PACKAGE.test(name)) oops("Vaccine: package names are letters, digits and underscores");
+    const text = await collect(source);
+    const home = dir || path.resolve("vaccines");
+    const checked = T.compile(text, {package: true, load: n => dose(home, n)});
+    if (checked.main) oops("Vaccine: " + name + " has loose statements. A package can only hold functions, structs and values.");
+    fs.mkdirSync(home, {recursive: true});
+    fs.writeFileSync(path.join(home, name + ".tet"), text);
+    const next = {...known, [name]: {source, sha256: sha(text)}};
+    fs.writeFileSync(path.join(home, "vaccines.json"), JSON.stringify(Object.fromEntries(Object.entries(next).sort()), null, 2) + "\n");
+    return console.log("Added " + name + ". Use it with: using " + name + ";");
+  }
+  if (action === "remove") {
+    if (!name || source) oops(usage);
+    if (!Object.hasOwn(known, name)) oops("Vaccine: no package called " + name);
+    fs.rmSync(path.join(dir, name + ".tet"), {force: true});
+    delete known[name];
+    fs.writeFileSync(path.join(dir, "vaccines.json"), JSON.stringify(known, null, 2) + "\n");
+    return console.log("Removed " + name + ".");
+  }
+  if (name) oops(usage);
+  oops(action + ": injection refused. Vaccine only installs from a source you name: tetnus vaccine add " + action + " SOURCE");
+}
+async function collect(source) {
+  const hub = /^github:([\w.-]+)\/([\w.-]+)\/([\w./-]+)@([\w./-]+)$/.exec(source);
+  const url = hub ? "https://raw.githubusercontent.com/" + hub[1] + "/" + hub[2] + "/" + hub[4] + "/" + hub[3] : source;
+  if (source.startsWith("github:") && !hub) oops("Vaccine: write it as github:owner/repo/file.tet@ref");
+  if (/^[a-z]+:\/\//i.test(url)) {
+    if (!url.startsWith("https://")) oops("Vaccine: only https sources");
+    const reply = await fetch(url).catch(e => oops("Vaccine: can't reach " + url + " (" + (e.cause?.code || e.message) + ")"));
+    if (!reply.ok) oops("Vaccine: " + url + " answered " + reply.status);
+    if (!reply.url.startsWith("https://")) oops("Vaccine: that source redirects away from https");
+    const text = await reply.text();
+    return text.length > 1e6 ? oops("Vaccine: that file is over 1 MB") : text;
+  }
+  return fs.readFileSync(source, "utf8");
+}
+
+// ---- Programs ----
+function open(file, args) {
+  const set = {};
+  for (const a of args) {
+    const m = /^([A-Za-z_][\w.]*)=([\s\S]*)$/.exec(a);
+    if (!m) oops(usage);
+    set[m[1]] = m[2];
+  }
+  const dir = shelf(path.dirname(path.resolve(file)));
+  return T.compile(fs.readFileSync(file, "utf8"), {set, load: name => dose(dir, name)});
+}
+function run(program, options) {
+  // Collect output into larger writes; a write per line is slow.
+  let pending = "";
+  const flush = () => { let at = 0; const bytes = Buffer.from(pending); while (at < bytes.length) at += fs.writeSync(1, bytes, at); pending = ""; };
+  try {
+    return T.run(program, {input: () => fs.readFileSync(0, "utf8"), ...options, write: s => { pending += s; if (pending.length > 65536 || process.stdout.isTTY) flush(); }});
+  } finally {
+    flush();
+  }
+}
+function shots(program) {
+  if (!program.shots.length) {
+    const {shots: n} = run(program, {});
+    return n ? console.log(n + " shot(s) passed") : oops("No shots found");
+  }
+  let failed = 0;
+  for (const only of program.shots) {
+    try {
+      run(program, {only});
+      console.log("ok    " + only.name);
+    } catch (e) {
+      if (!e.trap) throw e;
+      failed++;
+      console.log("MISS  " + only.name + "\n" + e.message);
     }
   }
-} catch (e) {
-  console.error(e.message);
-  process.exitCode = 1;
+  if (failed) oops(failed + " of " + program.shots.length + " shot(s) missed");
+  console.log(program.shots.length + " shot(s) passed");
 }
+function build(file, target, rest) {
+  const o = rest.indexOf("-o"), out = o >= 0 ? rest.splice(o, 2)[1] || oops(usage) : null, program = open(file, rest);
+  if (target !== "native" && target !== "wasm") {
+    const text = T.emit(program, target);
+    return out ? fs.writeFileSync(out, text) : process.stdout.write(text);
+  }
+  const wasm = target === "wasm", made = path.resolve(out || path.basename(file, ".tet") + (wasm ? ".wasm" : process.platform === "win32" ? ".exe" : ""));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tetnus-"));
+  try {
+    const source = path.join(dir, "main.rs");
+    fs.writeFileSync(source, T.emit(program, "rust"));
+    const r = spawnSync("rustc", ["--edition", "2024", "-C", "opt-level=3", "-C", "overflow-checks=on", ...(wasm ? ["--target", "wasm32-wasip1"] : []), "-o", made, source], {encoding: "utf8"});
+    if (r.error) oops("This needs rustc. Install it from https://rustup.rs");
+    if (r.status) oops(wasm && /wasm32-wasip1/.test(r.stderr) ? "rustc can't build for WebAssembly yet. Run: rustup target add wasm32-wasip1" : "rustc failed. That's a bug in Tetnus, please report it:\n" + r.stderr);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+  console.log("Built " + path.relative(".", made));
+}
+function lockjaw(paths) {
+  if (!paths.length) oops(usage);
+  const files = [];
+  const add = p => {
+    if (fs.statSync(p).isDirectory()) {
+      for (const n of fs.readdirSync(p).sort()) {
+        const next = path.join(p, n);
+        if (!/^(\.|bin$|obj$|node_modules$)/.test(n) && (n.endsWith(".cs") || fs.statSync(next).isDirectory())) add(next);
+      }
+    } else files.push({name: path.relative(".", p), text: fs.readFileSync(p, "utf8")});
+  };
+  paths.forEach(add);
+  const {reports, locks} = T.lockjaw(files);
+  for (const r of reports) console.log(r.file + ":" + r.line + "  " + r.message + "\n");
+  if (reports.length) oops(reports.length + " case(s) of Lockjaw in " + files.length + " file(s)");
+  console.log("No signs of Lockjaw. Read " + locks + " lock(s) in " + files.length + " file(s).");
+}
+
+(async () => {
+  const [cmd, file, ...rest] = process.argv.slice(2);
+  if (cmd === "--help" || cmd === "-h" || cmd === "help") return console.log(usage);
+  if (cmd === "vaccine") return vaccine(process.argv.slice(3));
+  if (cmd === "lockjaw") return lockjaw(process.argv.slice(3));
+  if (!file) oops(usage);
+  if (cmd === "run") run(open(file, rest), {});
+  else if (cmd === "syringe") rest.length ? run(open(file, rest), {}) : oops(usage);
+  else if (cmd === "check") { open(file, rest); console.log("No signs of Lockjaw."); }
+  else if (cmd === "shot") shots(open(file, rest));
+  else if (cmd === "build" && ["rust", "cs", "blood", "native", "wasm"].includes(rest[0])) build(file, rest[0], rest.slice(1));
+  else oops(usage);
+})().catch(e => {
+  const expected = e instanceof Problem || e instanceof SyntaxError || ["ENOENT", "EISDIR", "EACCES", "EPIPE"].includes(e.code);
+  console.error(expected ? e.message : e.stack);
+  process.exitCode = 1;
+});

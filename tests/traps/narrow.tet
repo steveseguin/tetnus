@@ -1,0 +1,3 @@
+long n = 5000000000L;
+Console.WriteLine("before");
+Console.WriteLine((int)n);
