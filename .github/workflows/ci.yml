@@ -46,3 +46,4 @@ jobs:
       - run: curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/f509c8fc0f794724b46b2c45374d7df9cd212fc5/tools/install/install.sh | sh
       - run: echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - run: blood --version && node tests/conformance.js blood --fuzz 60
+      - run: node tetnus build examples/ward.tet native --with blood -o ward && ./ward

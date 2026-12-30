@@ -158,3 +158,46 @@ test("lockjaw reads C#", () => {
   for (const [name, text] of Object.entries(found)) assert.equal(scan(text).length, 1, name);
   for (const [name, text] of Object.entries(fine)) assert.deepEqual(scan(text), [], name);
 });
+
+test("playground: every sample, every target, and the cure", () => {
+  const vm = require("node:vm"), nodes = {};
+  const context = vm.createContext({setTimeout: f => f(), clearTimeout() {}, document: {getElementById(id) {
+    const on = new Set();
+    return nodes[id] = {style: {}, on, classList: {toggle: (c, yes) => yes ? on.add(c) : on.delete(c)}, focus() {}, value: id === "sample" ? "ward.tet" : "rust"};
+  }}});
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  for (const [, file] of html.matchAll(/<script src="([^"]+)"/g)) if (!file.endsWith("page.js")) vm.runInContext(fs.readFileSync(path.join(__dirname, file), "utf8"), context);
+  for (const [, name] of html.matchAll(/<option>([^<]+)\.tet/g)) {
+    nodes.sample.value = name + ".tet";
+    nodes.sample.onchange();
+    assert.equal(nodes.code.value, example(name));
+    assert.equal(nodes.lab.on.has("locked"), ["lockjaw", "deadlock"].includes(name));
+    assert.equal(nodes.cure.hidden, name !== "lockjaw");
+    if (nodes.lab.on.has("locked")) continue;
+    for (const target of ["cs", "blood", "rust"]) {
+      nodes.target.value = target;
+      nodes.target.onchange();
+      if (name === "bank" && target === "blood") assert.match(nodes.out.textContent, /can't do shared state/);
+      else assert.equal(nodes.out.textContent, T.emit(T.compile(example(name)), target));
+    }
+  }
+  nodes.sample.value = "lockjaw.tet";
+  nodes.sample.onchange();
+  nodes.cure.onclick();
+  assert.match(nodes.code.value, /WriteLine\(clone\(vial\)\);\nConsole/);
+  assert.match(nodes.status.textContent, /^42\n42/);
+  const type = text => { nodes.code.value = text; nodes.code.oninput(); };
+  type("Dose x=1; int y=x+x;");
+  nodes.cure.onclick();
+  assert.equal(nodes.code.value, "Dose x=1; int y=clone(x)+x;");
+  type("while (true) { }");
+  assert.match(nodes.status.textContent, /too long/);
+  type("while (true) { Console.WriteLine(1); }");
+  assert.match(nodes.status.textContent, /lot of output$/);
+});
+test("page only points at files that exist", () => {
+  const read = f => fs.readFileSync(path.join(__dirname, f), "utf8"), here = f => assert.ok(fs.existsSync(path.join(__dirname, f)), f);
+  for (const [, f] of read("index.html").matchAll(/(?:src|href)="(?!#|https:)([^"]+)"/g)) here(f);
+  for (const [, f] of read("index.html").matchAll(/content="https:\/\/steveseguin\.github\.io\/tetnus\/(site\/[^"]+)"/g)) here(f);
+  for (const [, f] of read("site/style.css").matchAll(/url\((?!")([^)]+)\)/g)) here("site/" + f);
+});

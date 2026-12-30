@@ -261,7 +261,8 @@
       try {
         bodies.get(fn)(args);
       } catch (e) {
-        if (e instanceof RangeError) trap("Stack overflow in " + (fn.main ? "the main program" : fn.name), where);
+        // There may be no stack left here, so only note where it happened.
+        if (e instanceof RangeError && !e.fn) { e.fn = fn; e.where = where; }
         throw e;
       }
       return args.result;
@@ -273,7 +274,12 @@
 
     reset();
     const start = only || program.main || program.entry;
-    if (start) invoke(start, [], start.at);
+    try {
+      if (start) invoke(start, [], start.at);
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e;
+      trap(/call stack/i.test(e.message) ? "Stack overflow in " + (e.fn.main ? "the main program" : e.fn.name) : "Out of memory", e.where);
+    }
     return {shots, steps: fuel - steps};
   }
 
