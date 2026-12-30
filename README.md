@@ -8,6 +8,8 @@
 ![Booster: up to date](https://img.shields.io/badge/booster-up_to_date-2f8f77)
 ![Paradigm: shifted](https://img.shields.io/badge/paradigm-shifted-2b0714)
 [![Stars](https://img.shields.io/github/stars/steveseguin/tetnus?style=social)](https://github.com/steveseguin/tetnus/stargazers)
+[![Forks](https://img.shields.io/github/forks/steveseguin/tetnus?style=social)](https://github.com/steveseguin/tetnus/fork)
+[![Issues](https://img.shields.io/github/issues/steveseguin/tetnus?label=symptoms)](https://github.com/steveseguin/tetnus/issues)
 
 **Memory safe. Medically questionable. A paradigm shift for the industry.**
 

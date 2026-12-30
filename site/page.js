@@ -106,7 +106,6 @@
   (async () => {
     try {
       const repo = await ask("","application/vnd.github+json"), total = repo.stargazers_count;
-      for (const spot of document.querySelectorAll("[data-count]")) spot.textContent = repo[spot.dataset.count].toLocaleString();
       // Up to four pages of 100, spread across the whole history.
       const pages = Math.min(400,Math.ceil(total/100));
       const pick = [...new Set([1,Math.ceil(pages/3),Math.ceil(pages*2/3),pages])].filter(p => p>0);
