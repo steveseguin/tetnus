@@ -81,14 +81,14 @@ process.exitCode = wasi.start(instance);`);
     return i => ["dotnet", [path.join(work, "out", "all.dll"), String(i)]];
   },
   blood() {
+    // One package, one file and namespace per case, one build each.
+    fs.writeFileSync(path.join(work, "package.blood"), 'Package { name: "tetnus_app" }\n');
+    cases.forEach((c, i) => fs.writeFileSync(path.join(work, "p" + i + ".blood"), c.source.replace("namespace tetnus_app", "namespace tetnus_app.p" + i)));
     cases.forEach((c, i) => {
-      const at = path.join(work, "p" + i);
-      fs.mkdirSync(at);
-      fs.writeFileSync(path.join(at, "app.blood"), c.source);
-      const r = sh("blood", ["--no-color", "build", "app.blood", "--dev", "-o", path.join(at, "app")], {cwd: at});
+      const r = sh("blood", ["--no-color", "build", "tetnus_app.p" + i + ".main", "--dev", "-o", path.join(work, "bin" + i)], {cwd: work});
       if (r.status || r.error) c.broken = (r.error?.message || "") + r.stdout + r.stderr;
     });
-    return i => [path.join(work, "p" + i, "app"), []];
+    return i => [path.join(work, "bin" + i), []];
   }
 };
 if (!Object.hasOwn(targets, target)) { console.error("Pick a target: " + Object.keys(targets).join(", ")); process.exit(2); }
