@@ -1,5 +1,7 @@
 # Tetnus
 
+[![Tetnus: a rusty nail through layers labelled C#, Rust and Blood](site/cover.png)](https://steveseguin.github.io/tetnus/)
+
 [![Build status](https://github.com/steveseguin/tetnus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/steveseguin/tetnus/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c0183a)](LICENSE)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-a9481f)
