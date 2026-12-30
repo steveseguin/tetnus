@@ -39,9 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       BLOOD_VERSION: 0.0.28
-      BLOOD_CC: clang-18
     steps:
       - uses: actions/checkout@v5
+      - run: command -v clang || (sudo apt-get update -q && sudo apt-get install -qy clang lld)
       # The installer checks the download's SHA-256.
       - run: curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/f509c8fc0f794724b46b2c45374d7df9cd212fc5/tools/install/install.sh | sh
       - run: echo "$HOME/.blood/bin" >> "$GITHUB_PATH"

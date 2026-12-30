@@ -167,6 +167,7 @@
     }
     const block = body => "{\n" + indent(body.flatMap(statement).join("\n")) + "\n}";
     let steps = [];
+    const head = c => c.k === "lit" && c.v ? "loop" : "while " + own(c, 1);
     function loop(head, s, tail = []) {
       steps.push(tail);
       const inner = [...s.body.flatMap(statement), ...(ends(s.body) ? [] : tail)];
@@ -191,8 +192,8 @@
         }
         case "block": return s.body.flatMap(statement);
         case "if": return ["if " + own(s.c, 1) + " " + block(s.then) + (!s.other ? "" : " else " + (s.other.length === 1 && s.other[0].k === "if" ? statement(s.other[0])[0] : block(s.other)))];
-        case "while": return [loop("while " + own(s.c, 1), s)];
-        case "for": return [...(s.init ? statement(s.init) : []), loop("while " + own(s.c, 1), s, s.step ? statement(s.step) : [])];
+        case "while": return [loop(head(s.c), s)];
+        case "for": return [...(s.init ? statement(s.init) : []), loop(head(s.c), s, s.step ? statement(s.step) : [])];
         case "foreach": {
           if (s.place) return [loop("for " + local(s.b) + " in " + path(s.e), s)];
           const list = temp();
@@ -233,7 +234,7 @@
     for (const h of Object.keys(HELPERS)) if (helpers.has(h)) out.push(HELPERS[h]);
     return out.join("\n\n") + "\n";
   }
-  const NEEDS = {substring: ["length", "need", "offset"], replace: ["need"], split: ["need"], parse_i32: ["parse_i64", "i64_to_i32", "need"], parse_i64: ["need"], i64_to_i32: ["need"], f64_to_i32: ["need"], f64_to_i64: ["need"], remove: ["need"], at: [], take: []};
+  const NEEDS = {substring: ["length", "need", "offset"], replace: ["need"], split: ["need"], parse_i32: ["parse_i64", "i64_to_i32", "need"], parse_i64: ["need"], i64_to_i32: ["need"], f64_to_i32: ["need"], f64_to_i64: ["need"], remove: ["need"], at: ["need"], take: ["need"]};
   const HELPERS = {
     need: "// Stops the program when `ok` is false.\nfn tet_need(ok: bool) requires ok {}",
     write: "fn tet_write(s: str) needs { std.sys.Stdio } {\n    let _ = try std.sys.Stdio.write_out(s)\n}",
@@ -246,15 +247,15 @@ fn tet_double(n: f64) -> str {
     let s: str = "$n"
     if s == "inf" { return "Infinity" }
     if s == "-inf" { return "-Infinity" }
-    if s.ends_with(".0") { return s[0..s.len() - 2].to_owned() }
+    if s.ends_with(".0") { return s[0..s.len() - 2].clone() }
     let e: u64 = s.find("e") ?? s.len()
     if e == s.len() { return s }
-    let power: i64 = std.num.parse_i64(s[e + 1..s.len()].to_owned().replace("+", "")) ?? 0
+    let power: i64 = std.num.parse_i64(s[e + 1..s.len()].clone().replace("+", "")) ?? 0
     let sign: str = if s.starts_with("-") { "-" } else { "" }
-    let head: str = s[sign.len()..e].to_owned()
+    let head: str = s[sign.len()..e].clone()
     let dot: u64 = head.find(".") ?? head.len()
     let digits: str = head.replace(".", "")
-    if dot < head.len() && head.ends_with(".0") { digits = head[0..dot].to_owned() }
+    if dot < head.len() && head.ends_with(".0") { digits = head[0..dot].clone() }
     let out: str = sign.clone()
     let point: i64 = dot.to_i64() + power
     if point <= 0 {
@@ -272,11 +273,13 @@ fn tet_double(n: f64) -> str {
     i64_to_i32: "fn tet_i64_to_i32(n: i64) -> i32 {\n    tet_need(n >= -2147483648 && n <= 2147483647)\n    n.to_i32()\n}",
     f64_to_i32: "fn tet_f64_to_i32(n: f64) -> i32 {\n    let whole: f64 = std.f64.trunc(n)\n    tet_need(whole >= -2147483648.0 && whole < 2147483648.0)\n    whole.to_i32()\n}",
     f64_to_i64: "fn tet_f64_to_i64(n: f64) -> i64 {\n    let whole: f64 = std.f64.trunc(n)\n    tet_need(whole >= -9223372036854775808.0 && whole < 9223372036854775808.0)\n    whole.to_i64()\n}",
-    at: `fn tet_at<K: std.Ord, V>(d: std.BTreeMap<K, V>, k: K) -> view V requires d.contains(k) {
+    at: `fn tet_at<K: std.Ord, V>(d: std.BTreeMap<K, V>, k: K) -> view V {
+    tet_need(d.contains(k))
     let .Some(v) = d.get_view(k) else { return tet_at(d, k) }
     v
 }`,
-    take: `fn tet_take<K: std.Ord, V>(mut d: std.BTreeMap<K, V>, k: K) -> V requires d.contains(k) {
+    take: `fn tet_take<K: std.Ord, V>(mut d: std.BTreeMap<K, V>, k: K) -> V {
+    tet_need(d.contains(k))
     let .Some(v) = d.remove(k) else { return tet_take(mut d, k) }
     move v
 }`,
@@ -297,7 +300,7 @@ fn tet_offset(s: str, n: i32) -> u64 {
 }`,
     substring: `fn tet_substring(s: str, from: i32, count: i32) -> str {
     tet_need(from >= 0 && count >= 0 && from.to_i64() + count.to_i64() <= tet_length(s).to_i64())
-    s[tet_offset(s, from)..tet_offset(s, from + count)].to_owned()
+    s[tet_offset(s, from)..tet_offset(s, from + count)].clone()
 }`,
     replace: "fn tet_replace(s: str, from: str, to: str) -> str {\n    tet_need(!from.is_empty())\n    s.replace(from, to)\n}",
     split: "fn tet_split(s: str, by: str) -> Vec<str> {\n    tet_need(!by.is_empty())\n    s.split(by)\n}",
@@ -306,7 +309,7 @@ fn tet_offset(s: str, n: i32) -> u64 {
     let b: u64 = s.len()
     while a < b && tet_blank(s.byte(a)) { a += 1 }
     while b > a && tet_blank(s.byte(b - 1)) { b -= 1 }
-    s[a..b].to_owned()
+    s[a..b].clone()
 }
 fn tet_blank(c: u8) -> bool { c == ' ' || c == '\\t' || c == '\\r' || c == '\\n' }`,
     parse_i64: `fn tet_parse_i64(s: str) -> i64 {
